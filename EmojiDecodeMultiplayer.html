@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎯 Emoji Decode - Multiplayer Team Building Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+    .shake { animation: shake 0.3s ease-in-out; }
+    @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); } 50% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.8); } }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-in { animation: slideIn 0.5s ease-out forwards; }
+    @keyframes confetti { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+    .confetti { animation: confetti 3s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-900 min-h-screen">
+  <div id="app"></div>
+
+  <script>
+    // ==================== GAME DATA ====================
+    const puzzleCategories = {
+      movies: {
+        name: "🎬 Movies",
+        color: "from-red-500 to-orange-500",
+        puzzles: [
+          { emoji: "🦁👑", answer: "THE LION KING", hints: ["Disney classic", "African savanna"] },
+          { emoji: "🕷️🧑", answer: "SPIDER-MAN", hints: ["Marvel superhero", "Web slinger"] },
+          { emoji: "❄️👸🏰", answer: "FROZEN", hints: ["Let it go", "Disney princess"] },
+          { emoji: "🚢💔🧊", answer: "TITANIC", hints: ["1997 film", "Jack and Rose"] },
+          { emoji: "👻👻👻🔫", answer: "GHOSTBUSTERS", hints: ["Who you gonna call?", "80s comedy"] },
+          { emoji: "🧙‍♂️💍🌋", answer: "LORD OF THE RINGS", hints: ["Fantasy trilogy", "Precious ring"] },
+          { emoji: "🦖🏝️", answer: "JURASSIC PARK", hints: ["Dinosaurs", "Steven Spielberg"] },
+          { emoji: "🤖❤️🌱", answer: "WALL-E", hints: ["Pixar", "Lonely robot"] },
+          { emoji: "🦇🃏🌃", answer: "THE DARK KNIGHT", hints: ["Batman", "Heath Ledger"] },
+          { emoji: "👽📞🏠", answer: "E.T.", hints: ["Phone home", "Flying bicycle"] }
+        ]
+      },
+      songs: {
+        name: "🎵 Songs",
+        color: "from-purple-500 to-pink-500",
+        puzzles: [
+          { emoji: "🎤👸💃", answer: "DANCING QUEEN", hints: ["ABBA", "Friday night"] },
+          { emoji: "🌧️☔👤", answer: "UMBRELLA", hints: ["Rihanna", "Ella ella"] },
+          { emoji: "🔥🎸🎵", answer: "FIREWORK", hints: ["Katy Perry", "Boom boom boom"] },
+          { emoji: "💔😢🎹", answer: "SOMEONE LIKE YOU", hints: ["Adele", "Never mind I'll find"] },
+          { emoji: "🌙✨👁️", answer: "STARRY NIGHT", hints: ["Don McLean", "Vincent"] },
+          { emoji: "🦈👶💃", answer: "BABY SHARK", hints: ["Viral hit", "Doo doo doo"] },
+          { emoji: "💜🌧️", answer: "PURPLE RAIN", hints: ["Prince", "80s classic"] },
+          { emoji: "🎸🏨🦅", answer: "HOTEL CALIFORNIA", hints: ["Eagles", "You can check out"] },
+          { emoji: "👯‍♀️💍", answer: "SINGLE LADIES", hints: ["Beyoncé", "Put a ring on it"] },
+          { emoji: "🌍🎶✨", answer: "HEAL THE WORLD", hints: ["Michael Jackson", "Make it a better place"] }
+        ]
+      },
+      phrases: {
+        name: "💬 Phrases",
+        color: "from-teal-500 to-cyan-500",
+        puzzles: [
+          { emoji: "🎂🍰🍒", answer: "PIECE OF CAKE", hints: ["Easy task", "Simple"] },
+          { emoji: "🐘🧠", answer: "ELEPHANT MEMORY", hints: ["Never forgets", "Great recall"] },
+          { emoji: "💔🧊", answer: "BREAK THE ICE", hints: ["Start conversation", "First meeting"] },
+          { emoji: "🌧️🐱🐶", answer: "RAINING CATS AND DOGS", hints: ["Heavy rain", "Pouring"] },
+          { emoji: "⏰💰", answer: "TIME IS MONEY", hints: ["Valuable resource", "Don't waste it"] },
+          { emoji: "🐝🧢", answer: "BEE IN YOUR BONNET", hints: ["Obsessed idea", "Can't stop thinking"] },
+          { emoji: "🦋🦋🦋😰", answer: "BUTTERFLIES IN STOMACH", hints: ["Nervous feeling", "Anxious"] },
+          { emoji: "🔔💍", answer: "RING A BELL", hints: ["Sound familiar?", "Remember something"] },
+          { emoji: "🍋➡️🍋🥤", answer: "MAKE LEMONADE", hints: ["When life gives you...", "Positive attitude"] },
+          { emoji: "🐘🏠", answer: "ELEPHANT IN THE ROOM", hints: ["Obvious problem", "Unaddressed issue"] }
+        ]
+      },
+      brands: {
+        name: "🏢 Brands",
+        color: "from-amber-500 to-yellow-500",
+        puzzles: [
+          { emoji: "🍎📱", answer: "APPLE", hints: ["Tech giant", "iPhone maker"] },
+          { emoji: "☕🧜‍♀️", answer: "STARBUCKS", hints: ["Coffee chain", "Green logo"] },
+          { emoji: "🎯🔴⚪", answer: "TARGET", hints: ["Retail store", "Bullseye logo"] },
+          { emoji: "📦😊➡️🏠", answer: "AMAZON", hints: ["Online shopping", "Prime delivery"] },
+          { emoji: "🔵🐦", answer: "TWITTER", hints: ["Social media", "Short messages"] },
+          { emoji: "👻📸", answer: "SNAPCHAT", hints: ["Disappearing photos", "Young users"] },
+          { emoji: "🎮🕹️🟢", answer: "XBOX", hints: ["Microsoft gaming", "Green X"] },
+          { emoji: "🍔👑", answer: "BURGER KING", hints: ["Fast food", "Have it your way"] },
+          { emoji: "🏃‍♂️✔️", answer: "NIKE", hints: ["Just do it", "Swoosh logo"] },
+          { emoji: "🚗⚡🔋", answer: "TESLA", hints: ["Electric vehicles", "Elon Musk"] }
+        ]
+      }
+    };
+
+    const GAME_TIME = 300;
+    const STORAGE_KEY = 'emoji_decode_leaderboard';
+
+    // ==================== LEADERBOARD STORAGE ====================
+    function getLeaderboard() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToLeaderboard(entry) {
+      const leaderboard = getLeaderboard();
+      leaderboard.push({
+        ...entry,
+        id: Date.now(),
+        timestamp: new Date().toISOString()
+      });
+      // Sort by score (highest first), then by time taken (lowest first)
+      leaderboard.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.timeTaken - b.timeTaken;
+      });
+      // Keep top 100 entries
+      const trimmed = leaderboard.slice(0, 100);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      return trimmed;
+    }
+
+    function clearLeaderboard() {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function getSessionLeaderboard() {
+      try {
+        const data = sessionStorage.getItem('emoji_decode_session');
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToSessionLeaderboard(entry) {
+      const session = getSessionLeaderboard();
+      session.push({
+        ...entry,
+        id: Date.now(),
+        timestamp: new Date().toISOString()
+      });
+      session.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.timeTaken - b.timeTaken;
+      });
+      sessionStorage.setItem('emoji_decode_session', JSON.stringify(session));
+      return session;
+    }
+
+    function clearSessionLeaderboard() {
+      sessionStorage.removeItem('emoji_decode_session');
+    }
+
+    // ==================== GAME STATE ====================
+    let state = {
+      gameState: 'menu', // menu, category, playing, results, leaderboard, facilitator
+      selectedCategory: null,
+      currentPuzzleIndex: 0,
+      score: 0,
+      timeLeft: GAME_TIME,
+      userAnswer: '',
+      feedback: null,
+      hintsUsed: 0,
+      showHint: false,
+      solvedPuzzles: [],
+      skippedPuzzles: [],
+      teamName: '',
+      shuffledPuzzles: [],
+      timerInterval: null,
+      gameStartTime: null,
+      currentRank: null,
+      showAllTime: false
+    };
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function formatTimestamp(isoString) {
+      const date = new Date(isoString);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.timeLeft--;
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          endGame();
+        }
+        render();
+      }, 1000);
+    }
+
+    function startGame(categoryKey) {
+      state.shuffledPuzzles = shuffleArray(puzzleCategories[categoryKey].puzzles);
+      state.selectedCategory = categoryKey;
+      state.currentPuzzleIndex = 0;
+      state.score = 0;
+      state.timeLeft = GAME_TIME;
+      state.userAnswer = '';
+      state.feedback = null;
+      state.hintsUsed = 0;
+      state.showHint = false;
+      state.solvedPuzzles = [];
+      state.skippedPuzzles = [];
+      state.gameState = 'playing';
+      state.gameStartTime = Date.now();
+      startTimer();
+      render();
+    }
+
+    function endGame() {
+      clearInterval(state.timerInterval);
+      const timeTaken = GAME_TIME - state.timeLeft;
+      const entry = {
+        teamName: state.teamName,
+        score: state.score,
+        category: puzzleCategories[state.selectedCategory].name,
+        solved: state.solvedPuzzles.length,
+        hintsUsed: state.hintsUsed,
+        skipped: state.skippedPuzzles.length,
+        timeTaken: timeTaken,
+        totalPuzzles: state.shuffledPuzzles.length
+      };
+      
+      // Save to both session and all-time leaderboards
+      const sessionBoard = saveToSessionLeaderboard(entry);
+      const allTimeBoard = saveToLeaderboard(entry);
+      
+      // Find current rank in session
+      state.currentRank = sessionBoard.findIndex(e => e.id === entry.id) + 1;
+      state.gameState = 'results';
+      render();
+    }
+
+    function checkAnswer() {
+      const currentPuzzle = state.shuffledPuzzles[state.currentPuzzleIndex];
+      if (!currentPuzzle || !state.userAnswer.trim()) return;
+      
+      const normalizedAnswer = state.userAnswer.trim().toUpperCase().replace(/[^A-Z0-9\s]/g, '');
+      const correctAnswer = currentPuzzle.answer.replace(/[^A-Z0-9\s]/g, '');
+      
+      if (normalizedAnswer === correctAnswer) {
+        const points = state.showHint ? 50 : 100;
+        state.score += points;
+        state.feedback = { type: 'correct', message: `🎉 Correct! +${points} points` };
+        state.solvedPuzzles.push({ ...currentPuzzle, hintsUsed: state.showHint });
+        
+        setTimeout(() => {
+          if (state.currentPuzzleIndex < state.shuffledPuzzles.length - 1) {
+            state.currentPuzzleIndex++;
+            state.userAnswer = '';
+            state.feedback = null;
+            state.showHint = false;
+          } else {
+            endGame();
+          }
+          render();
+        }, 1200);
+      } else {
+        state.feedback = { type: 'wrong', message: '❌ Not quite! Try again!' };
+        const gameArea = document.getElementById('game-area');
+        if (gameArea) {
+          gameArea.classList.add('shake');
+          setTimeout(() => gameArea.classList.remove('shake'), 300);
+        }
+      }
+      render();
+    }
+
+    function useHint() {
+      if (!state.showHint) {
+        state.showHint = true;
+        state.hintsUsed++;
+        render();
+      }
+    }
+
+    function skipPuzzle() {
+      const currentPuzzle = state.shuffledPuzzles[state.currentPuzzleIndex];
+      if (currentPuzzle) {
+        state.skippedPuzzles.push(currentPuzzle);
+        if (state.currentPuzzleIndex < state.shuffledPuzzles.length - 1) {
+          state.currentPuzzleIndex++;
+          state.userAnswer = '';
+          state.feedback = null;
+          state.showHint = false;
+        } else {
+          endGame();
+        }
+        render();
+      }
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function render() {
+      const app = document.getElementById('app');
+      
+      if (state.gameState === 'menu') {
+        app.innerHTML = renderMenu();
+      } else if (state.gameState === 'category') {
+        app.innerHTML = renderCategorySelect();
+      } else if (state.gameState === 'playing') {
+        app.innerHTML = renderGame();
+      } else if (state.gameState === 'results') {
+        app.innerHTML = renderResults();
+      } else if (state.gameState === 'leaderboard') {
+        app.innerHTML = renderLeaderboard();
+      } else if (state.gameState === 'facilitator') {
+        app.innerHTML = renderFacilitatorPanel();
+      }
+      
+      attachEventListeners();
+    }
+
+    function renderMenu() {
+      const sessionBoard = getSessionLeaderboard();
+      const hasSessionData = sessionBoard.length > 0;
+      
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+          <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-20 left-20 text-8xl opacity-10 animate-float" style="animation-delay: 0s">🎯</div>
+            <div class="absolute top-40 right-32 text-7xl opacity-10 animate-float" style="animation-delay: 0.5s">🧩</div>
+            <div class="absolute bottom-32 left-40 text-9xl opacity-10 animate-float" style="animation-delay: 1s">🏆</div>
+            <div class="absolute bottom-20 right-20 text-8xl opacity-10 animate-float" style="animation-delay: 1.5s">⚡</div>
+          </div>
+          
+          <div class="relative z-10 text-center max-w-2xl w-full">
+            <div class="mb-8">
+              <div class="inline-block px-4 py-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full text-sm font-bold text-white mb-4">
+                🎮 MULTIPLAYER EDITION
+              </div>
+              <h1 class="text-5xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 mb-4 tracking-tight">
+                EMOJI DECODE
+              </h1>
+              <p class="text-xl md:text-2xl text-purple-200 font-light tracking-wide">Team Building Challenge</p>
+            </div>
+            
+            <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 md:p-8 border border-white/20 shadow-2xl mb-6">
+              <div class="space-y-6">
+                <div>
+                  <label class="block text-purple-200 text-lg mb-3 font-medium">Enter Your Team Name</label>
+                  <input
+                    type="text"
+                    id="teamNameInput"
+                    placeholder="e.g., Team Phoenix 🔥"
+                    class="w-full px-6 py-4 rounded-2xl bg-white/10 border-2 border-purple-400/30 text-white text-xl placeholder-purple-300/50 focus:outline-none focus:border-yellow-400 transition-all"
+                  />
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 text-left">
+                  <div class="bg-gradient-to-br from-green-500/20 to-emerald-500/20 p-4 rounded-xl border border-green-400/30">
+                    <div class="text-3xl mb-2">⏱️</div>
+                    <div class="text-green-300 font-bold">5 Minutes</div>
+                    <div class="text-green-200/70 text-sm">Race against time!</div>
+                  </div>
+                  <div class="bg-gradient-to-br from-blue-500/20 to-cyan-500/20 p-4 rounded-xl border border-blue-400/30">
+                    <div class="text-3xl mb-2">🎯</div>
+                    <div class="text-blue-300 font-bold">10 Puzzles</div>
+                    <div class="text-blue-200/70 text-sm">Per category</div>
+                  </div>
+                  <div class="bg-gradient-to-br from-yellow-500/20 to-orange-500/20 p-4 rounded-xl border border-yellow-400/30">
+                    <div class="text-3xl mb-2">💯</div>
+                    <div class="text-yellow-300 font-bold">100 Points</div>
+                    <div class="text-yellow-200/70 text-sm">Per correct answer</div>
+                  </div>
+                  <div class="bg-gradient-to-br from-pink-500/20 to-rose-500/20 p-4 rounded-xl border border-pink-400/30">
+                    <div class="text-3xl mb-2">🏆</div>
+                    <div class="text-pink-300 font-bold">Leaderboard</div>
+                    <div class="text-pink-200/70 text-sm">Compete with all teams!</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="space-y-4">
+              <button
+                id="startBtn"
+                class="w-full group relative px-12 py-5 bg-gradient-to-r from-yellow-400 via-orange-500 to-pink-500 rounded-2xl text-xl md:text-2xl font-black text-white shadow-2xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-105 transform transition-all"
+              >
+                START GAME 🚀
+              </button>
+              
+              <div class="flex gap-4">
+                <button
+                  id="viewLeaderboardBtn"
+                  class="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white font-bold transition-all flex items-center justify-center gap-2"
+                >
+                  🏆 Leaderboard ${hasSessionData ? `<span class="bg-yellow-500 text-black text-xs px-2 py-0.5 rounded-full">${sessionBoard.length}</span>` : ''}
+                </button>
+                <button
+                  id="facilitatorBtn"
+                  class="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white font-bold transition-all"
+                >
+                  ⚙️ Facilitator
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCategorySelect() {
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+          <div class="text-center max-w-4xl w-full">
+            <div class="mb-8">
+              <p class="text-purple-300 text-lg mb-2">Team: <span class="text-yellow-400 font-bold">${state.teamName}</span></p>
+              <h2 class="text-4xl md:text-5xl font-black text-white mb-4">Choose Your Category</h2>
+              <p class="text-purple-200 text-lg md:text-xl">Pick a category and decode as many emoji puzzles as you can!</p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 md:gap-6">
+              ${Object.entries(puzzleCategories).map(([key, category]) => `
+                <button
+                  data-category="${key}"
+                  class="category-btn group relative bg-gradient-to-br ${category.color} p-6 md:p-8 rounded-3xl text-white shadow-2xl hover:scale-105 transform transition-all overflow-hidden"
+                >
+                  <div class="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors"></div>
+                  <div class="relative z-10">
+                    <div class="text-4xl md:text-5xl mb-4">${category.name.split(' ')[0]}</div>
+                    <div class="text-xl md:text-2xl font-black">${category.name.split(' ')[1]}</div>
+                    <div class="text-white/80 mt-2">10 Puzzles</div>
+                  </div>
+                  <div class="absolute -bottom-4 -right-4 text-7xl md:text-8xl opacity-20 group-hover:opacity-30 transition-opacity">
+                    ${category.name.split(' ')[0]}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+            
+            <button id="backToMenuBtn" class="mt-8 px-8 py-3 text-purple-300 hover:text-white transition-colors text-lg">
+              ← Back to Menu
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGame() {
+      const category = puzzleCategories[state.selectedCategory];
+      const currentPuzzle = state.shuffledPuzzles[state.currentPuzzleIndex];
+      const progress = ((state.currentPuzzleIndex) / state.shuffledPuzzles.length) * 100;
+      const isLowTime = state.timeLeft <= 30;
+      
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+          <!-- Header -->
+          <div class="max-w-4xl mx-auto mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div class="flex items-center gap-2 md:gap-4">
+                <div class="bg-white/10 backdrop-blur px-3 md:px-4 py-2 rounded-xl border border-white/20">
+                  <span class="text-purple-300 text-xs md:text-sm">Team</span>
+                  <div class="text-white font-bold text-sm md:text-base">${state.teamName}</div>
+                </div>
+                <div class="bg-gradient-to-r ${category.color} px-3 md:px-4 py-2 rounded-xl">
+                  <span class="text-white/80 text-xs md:text-sm">Category</span>
+                  <div class="text-white font-bold text-sm md:text-base">${category.name}</div>
+                </div>
+              </div>
+              
+              <div class="flex items-center gap-2 md:gap-4">
+                <div class="bg-white/10 backdrop-blur px-4 md:px-6 py-2 rounded-xl border border-white/20">
+                  <span class="text-purple-300 text-xs md:text-sm">Score</span>
+                  <div class="text-yellow-400 font-black text-xl md:text-2xl">${state.score}</div>
+                </div>
+                <div class="px-4 md:px-6 py-2 rounded-xl ${isLowTime ? 'bg-red-500/30 border-red-400 animate-pulse' : 'bg-white/10 border-white/20'} backdrop-blur border">
+                  <span class="text-xs md:text-sm ${isLowTime ? 'text-red-300' : 'text-purple-300'}">Time</span>
+                  <div class="font-black text-xl md:text-2xl ${isLowTime ? 'text-red-400' : 'text-white'}">${formatTime(state.timeLeft)}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="relative h-3 bg-white/10 rounded-full overflow-hidden">
+              <div class="absolute inset-y-0 left-0 bg-gradient-to-r ${category.color} transition-all duration-500" style="width: ${progress}%"></div>
+              <div class="absolute inset-0 flex items-center justify-center text-xs text-white font-bold">
+                ${state.currentPuzzleIndex + 1} / ${state.shuffledPuzzles.length}
+              </div>
+            </div>
+          </div>
+          
+          <!-- Main Game Area -->
+          <div class="max-w-2xl mx-auto">
+            <div id="game-area" class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 md:p-8 border border-white/20 shadow-2xl">
+              <!-- Emoji Display -->
+              <div class="text-center mb-8">
+                <div class="text-sm text-purple-300 mb-2 font-medium">DECODE THIS:</div>
+                <div class="bg-gradient-to-br from-white/20 to-white/5 rounded-2xl p-6 md:p-8 border border-white/30">
+                  <div class="text-6xl md:text-8xl tracking-wider" style="text-shadow: 0 4px 20px rgba(0,0,0,0.3)">
+                    ${currentPuzzle.emoji}
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Hint Section -->
+              ${state.showHint ? `
+                <div class="bg-yellow-500/20 border border-yellow-400/40 rounded-xl p-4 mb-6 text-center">
+                  <div class="text-yellow-300 text-sm font-medium mb-1">💡 HINT</div>
+                  <div class="text-yellow-100 text-lg">${currentPuzzle.hints[0]}</div>
+                </div>
+              ` : ''}
+              
+              <!-- Answer Input -->
+              <div class="mb-6">
+                <input
+                  type="text"
+                  id="answerInput"
+                  placeholder="Type your answer..."
+                  value="${state.userAnswer}"
+                  class="w-full px-6 py-4 md:py-5 rounded-2xl bg-white/10 border-2 border-purple-400/30 text-white text-xl md:text-2xl text-center placeholder-purple-300/50 focus:outline-none focus:border-yellow-400 transition-all uppercase tracking-wider"
+                />
+              </div>
+              
+              <!-- Feedback -->
+              ${state.feedback ? `
+                <div class="text-center mb-6 py-3 px-6 rounded-xl text-lg md:text-xl font-bold ${
+                  state.feedback.type === 'correct' 
+                    ? 'bg-green-500/30 text-green-300 border border-green-400/40' 
+                    : 'bg-red-500/30 text-red-300 border border-red-400/40'
+                }">
+                  ${state.feedback.message}
+                </div>
+              ` : ''}
+              
+              <!-- Action Buttons -->
+              <div class="grid grid-cols-3 gap-3 md:gap-4">
+                <button
+                  id="hintBtn"
+                  ${state.showHint ? 'disabled' : ''}
+                  class="px-4 md:px-6 py-3 md:py-4 bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/40 rounded-xl text-yellow-300 font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  💡 Hint
+                  <div class="text-xs text-yellow-400/70">-50 pts</div>
+                </button>
+                <button
+                  id="checkBtn"
+                  class="px-4 md:px-6 py-3 md:py-4 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-400 hover:to-emerald-400 rounded-xl text-white font-black text-lg md:text-xl shadow-lg shadow-green-500/30 transition-all hover:scale-105"
+                >
+                  CHECK ✓
+                </button>
+                <button
+                  id="skipBtn"
+                  class="px-4 md:px-6 py-3 md:py-4 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-purple-200 font-bold transition-all"
+                >
+                  Skip →
+                  <div class="text-xs text-purple-300/70">0 pts</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      const totalPossible = state.shuffledPuzzles.length * 100;
+      const percentage = Math.round((state.score / totalPossible) * 100);
+      const sessionBoard = getSessionLeaderboard();
+      const topThree = sessionBoard.slice(0, 3);
+      
+      let emoji, message;
+      if (percentage >= 70) {
+        emoji = '🏆';
+        message = 'Outstanding!';
+      } else if (percentage >= 40) {
+        emoji = '⭐';
+        message = 'Great effort!';
+      } else {
+        emoji = '💪';
+        message = 'Keep practicing!';
+      }
+      
+      const rankEmojis = ['🥇', '🥈', '🥉'];
+      
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+          <div class="text-center max-w-2xl w-full">
+            <div class="mb-6">
+              <div class="text-6xl md:text-7xl mb-4 animate-float">${emoji}</div>
+              <h2 class="text-4xl md:text-5xl font-black text-white mb-2">GAME OVER!</h2>
+              <p class="text-purple-300 text-lg">Team: <span class="text-yellow-400 font-bold">${state.teamName}</span></p>
+              ${state.currentRank ? `
+                <div class="mt-2 inline-block px-4 py-1 bg-gradient-to-r from-yellow-500/30 to-orange-500/30 rounded-full border border-yellow-400/40">
+                  <span class="text-yellow-300 font-bold">Session Rank: #${state.currentRank}</span>
+                </div>
+              ` : ''}
+            </div>
+            
+            <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 md:p-8 border border-white/20 shadow-2xl mb-6">
+              <div class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 mb-2">
+                ${state.score}
+              </div>
+              <div class="text-purple-300 text-lg mb-6">out of ${totalPossible} possible points</div>
+              
+              <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-green-500/20 p-3 md:p-4 rounded-xl border border-green-400/30">
+                  <div class="text-2xl md:text-3xl font-black text-green-400">${state.solvedPuzzles.length}</div>
+                  <div class="text-green-300 text-xs md:text-sm">Solved</div>
+                </div>
+                <div class="bg-yellow-500/20 p-3 md:p-4 rounded-xl border border-yellow-400/30">
+                  <div class="text-2xl md:text-3xl font-black text-yellow-400">${state.hintsUsed}</div>
+                  <div class="text-yellow-300 text-xs md:text-sm">Hints</div>
+                </div>
+                <div class="bg-red-500/20 p-3 md:p-4 rounded-xl border border-red-400/30">
+                  <div class="text-2xl md:text-3xl font-black text-red-400">${state.skippedPuzzles.length}</div>
+                  <div class="text-red-300 text-xs md:text-sm">Skipped</div>
+                </div>
+              </div>
+              
+              <!-- Current Session Top 3 -->
+              ${topThree.length > 0 ? `
+                <div class="border-t border-white/10 pt-6">
+                  <div class="text-purple-300 text-sm mb-3 font-medium">🏆 CURRENT SESSION LEADERS</div>
+                  <div class="space-y-2">
+                    ${topThree.map((entry, i) => `
+                      <div class="flex items-center justify-between bg-white/5 px-4 py-2 rounded-lg ${entry.teamName === state.teamName && entry.score === state.score ? 'ring-2 ring-yellow-400/50' : ''}">
+                        <div class="flex items-center gap-3">
+                          <span class="text-2xl">${rankEmojis[i]}</span>
+                          <span class="text-white font-bold">${entry.teamName}</span>
+                        </div>
+                        <span class="text-yellow-400 font-black">${entry.score} pts</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+            
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+              <button
+                id="playAgainBtn"
+                class="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl text-xl font-bold text-white shadow-xl hover:scale-105 transform transition-all"
+              >
+                Play Again 🔄
+              </button>
+              <button
+                id="viewFullLeaderboardBtn"
+                class="px-8 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl text-xl font-bold text-white shadow-xl hover:scale-105 transform transition-all"
+              >
+                Full Leaderboard 🏆
+              </button>
+              <button
+                id="newTeamBtn"
+                class="px-8 py-4 bg-white/10 border border-white/20 rounded-2xl text-xl font-bold text-white hover:bg-white/20 transition-all"
+              >
+                New Team
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLeaderboard() {
+      const sessionBoard = getSessionLeaderboard();
+      const allTimeBoard = getLeaderboard();
+      const currentBoard = state.showAllTime ? allTimeBoard : sessionBoard;
+      const rankEmojis = ['🥇', '🥈', '🥉'];
+      
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+          <div class="max-w-3xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8">
+              <div class="text-6xl mb-4">🏆</div>
+              <h2 class="text-4xl md:text-5xl font-black text-white mb-4">LEADERBOARD</h2>
+              
+              <!-- Toggle -->
+              <div class="inline-flex bg-white/10 rounded-xl p-1 border border-white/20">
+                <button 
+                  id="sessionToggle"
+                  class="px-6 py-2 rounded-lg font-bold transition-all ${!state.showAllTime ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white' : 'text-purple-300 hover:text-white'}"
+                >
+                  This Session (${sessionBoard.length})
+                </button>
+                <button 
+                  id="allTimeToggle"
+                  class="px-6 py-2 rounded-lg font-bold transition-all ${state.showAllTime ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white' : 'text-purple-300 hover:text-white'}"
+                >
+                  All Time (${allTimeBoard.length})
+                </button>
+              </div>
+            </div>
+            
+            <!-- Leaderboard Table -->
+            <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-4 md:p-6 border border-white/20 shadow-2xl mb-6">
+              ${currentBoard.length === 0 ? `
+                <div class="text-center py-12">
+                  <div class="text-5xl mb-4">🎮</div>
+                  <p class="text-purple-300 text-lg">No teams have played yet!</p>
+                  <p class="text-purple-400 text-sm mt-2">Be the first to set a high score!</p>
+                </div>
+              ` : `
+                <!-- Table Header -->
+                <div class="grid grid-cols-12 gap-2 px-4 py-3 text-purple-300 text-sm font-medium border-b border-white/10 mb-2">
+                  <div class="col-span-1">#</div>
+                  <div class="col-span-4">Team</div>
+                  <div class="col-span-2 text-center">Score</div>
+                  <div class="col-span-2 text-center hidden md:block">Solved</div>
+                  <div class="col-span-2 text-center">Time</div>
+                  <div class="col-span-1 text-center hidden md:block">Cat</div>
+                </div>
+                
+                <!-- Table Body -->
+                <div class="space-y-2 max-h-96 overflow-y-auto">
+                  ${currentBoard.map((entry, i) => `
+                    <div class="grid grid-cols-12 gap-2 px-4 py-3 rounded-xl ${i < 3 ? 'bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-400/20' : 'bg-white/5 hover:bg-white/10'} transition-all slide-in" style="animation-delay: ${i * 0.05}s">
+                      <div class="col-span-1 flex items-center">
+                        ${i < 3 ? `<span class="text-2xl">${rankEmojis[i]}</span>` : `<span class="text-purple-400 font-bold">${i + 1}</span>`}
+                      </div>
+                      <div class="col-span-4 flex items-center">
+                        <span class="text-white font-bold truncate">${entry.teamName}</span>
+                      </div>
+                      <div class="col-span-2 flex items-center justify-center">
+                        <span class="text-yellow-400 font-black text-lg">${entry.score}</span>
+                      </div>
+                      <div class="col-span-2 items-center justify-center hidden md:flex">
+                        <span class="text-green-400">${entry.solved}/${entry.totalPuzzles}</span>
+                      </div>
+                      <div class="col-span-2 flex items-center justify-center">
+                        <span class="text-purple-300">${formatTime(entry.timeTaken)}</span>
+                      </div>
+                      <div class="col-span-1 items-center justify-center hidden md:flex">
+                        <span class="text-xl">${entry.category.split(' ')[0]}</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+              <button
+                id="backFromLeaderboardBtn"
+                class="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl text-xl font-bold text-white shadow-xl hover:scale-105 transform transition-all"
+              >
+                ← Back to Menu
+              </button>
+              <button
+                id="refreshLeaderboardBtn"
+                class="px-8 py-4 bg-white/10 border border-white/20 rounded-2xl text-xl font-bold text-white hover:bg-white/20 transition-all"
+              >
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFacilitatorPanel() {
+      const sessionBoard = getSessionLeaderboard();
+      const allTimeBoard = getLeaderboard();
+      const rankEmojis = ['🥇', '🥈', '🥉'];
+      
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+          <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8">
+              <div class="text-5xl mb-4">⚙️</div>
+              <h2 class="text-4xl md:text-5xl font-black text-white mb-2">FACILITATOR PANEL</h2>
+              <p class="text-purple-300">Manage leaderboards and display results</p>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/20 text-center">
+                <div class="text-3xl font-black text-yellow-400">${sessionBoard.length}</div>
+                <div class="text-purple-300 text-sm">Session Teams</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/20 text-center">
+                <div class="text-3xl font-black text-green-400">${sessionBoard.length > 0 ? sessionBoard[0].score : 0}</div>
+                <div class="text-purple-300 text-sm">Top Score</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/20 text-center">
+                <div class="text-3xl font-black text-blue-400">${sessionBoard.length > 0 ? Math.round(sessionBoard.reduce((a, b) => a + b.score, 0) / sessionBoard.length) : 0}</div>
+                <div class="text-purple-300 text-sm">Avg Score</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/20 text-center">
+                <div class="text-3xl font-black text-purple-400">${allTimeBoard.length}</div>
+                <div class="text-purple-300 text-sm">All-Time Teams</div>
+              </div>
+            </div>
+            
+            <!-- Session Leaderboard Display Mode -->
+            <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-2xl mb-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-white">📊 Current Session Results</h3>
+                <button id="fullscreenBtn" class="px-4 py-2 bg-purple-500/30 hover:bg-purple-500/50 rounded-lg text-white text-sm font-medium transition-all">
+                  🖥️ Fullscreen Display
+                </button>
+              </div>
+              
+              ${sessionBoard.length === 0 ? `
+                <div class="text-center py-8">
+                  <p class="text-purple-300">No teams have played in this session yet.</p>
+                </div>
+              ` : `
+                <div class="space-y-3">
+                  ${sessionBoard.slice(0, 10).map((entry, i) => `
+                    <div class="flex items-center justify-between bg-white/5 px-4 py-3 rounded-xl ${i < 3 ? 'ring-2 ring-yellow-400/30' : ''}">
+                      <div class="flex items-center gap-4">
+                        <span class="text-2xl">${i < 3 ? rankEmojis[i] : `<span class="text-purple-400 font-bold w-8 text-center">${i + 1}</span>`}</span>
+                        <div>
+                          <div class="text-white font-bold">${entry.teamName}</div>
+                          <div class="text-purple-400 text-sm">${entry.category} • ${formatTime(entry.timeTaken)}</div>
+                        </div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-yellow-400 font-black text-xl">${entry.score}</div>
+                        <div class="text-green-400 text-sm">${entry.solved}/${entry.totalPuzzles} solved</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+            
+            <!-- Control Buttons -->
+            <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-2xl mb-6">
+              <h3 class="text-xl font-bold text-white mb-4">🎮 Controls</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="clearSessionBtn" class="px-6 py-4 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 rounded-xl text-orange-300 font-bold transition-all">
+                  🗑️ Clear Session Leaderboard
+                  <div class="text-xs text-orange-400/70 mt-1">Start fresh for new event</div>
+                </button>
+                <button id="clearAllTimeBtn" class="px-6 py-4 bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 rounded-xl text-red-300 font-bold transition-all">
+                  ⚠️ Clear All-Time Leaderboard
+                  <div class="text-xs text-red-400/70 mt-1">Reset everything</div>
+                </button>
+                <button id="exportDataBtn" class="px-6 py-4 bg-green-500/20 hover:bg-green-500/30 border border-green-400/40 rounded-xl text-green-300 font-bold transition-all">
+                  📥 Export Session Data
+                  <div class="text-xs text-green-400/70 mt-1">Download as JSON</div>
+                </button>
+                <button id="refreshFacilitatorBtn" class="px-6 py-4 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 rounded-xl text-blue-300 font-bold transition-all">
+                  🔄 Refresh Data
+                  <div class="text-xs text-blue-400/70 mt-1">Update leaderboard</div>
+                </button>
+              </div>
+            </div>
+            
+            <div class="text-center">
+              <button id="backFromFacilitatorBtn" class="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl text-xl font-bold text-white shadow-xl hover:scale-105 transform transition-all">
+                ← Back to Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function attachEventListeners() {
+      // Menu
+      const startBtn = document.getElementById('startBtn');
+      const teamNameInput = document.getElementById('teamNameInput');
+      if (startBtn && teamNameInput) {
+        startBtn.onclick = () => {
+          if (teamNameInput.value.trim()) {
+            state.teamName = teamNameInput.value.trim();
+            state.gameState = 'category';
+            render();
+          }
+        };
+        teamNameInput.onkeypress = (e) => {
+          if (e.key === 'Enter' && teamNameInput.value.trim()) {
+            state.teamName = teamNameInput.value.trim();
+            state.gameState = 'category';
+            render();
+          }
+        };
+      }
+      
+      const viewLeaderboardBtn = document.getElementById('viewLeaderboardBtn');
+      if (viewLeaderboardBtn) {
+        viewLeaderboardBtn.onclick = () => {
+          state.showAllTime = false;
+          state.gameState = 'leaderboard';
+          render();
+        };
+      }
+      
+      const facilitatorBtn = document.getElementById('facilitatorBtn');
+      if (facilitatorBtn) {
+        facilitatorBtn.onclick = () => {
+          state.gameState = 'facilitator';
+          render();
+        };
+      }
+      
+      // Category Selection
+      const categoryBtns = document.querySelectorAll('.category-btn');
+      categoryBtns.forEach(btn => {
+        btn.onclick = () => startGame(btn.dataset.category);
+      });
+      
+      const backToMenuBtn = document.getElementById('backToMenuBtn');
+      if (backToMenuBtn) {
+        backToMenuBtn.onclick = () => {
+          state.gameState = 'menu';
+          render();
+        };
+      }
+      
+      // Game
+      const answerInput = document.getElementById('answerInput');
+      if (answerInput) {
+        answerInput.focus();
+        answerInput.oninput = (e) => {
+          state.userAnswer = e.target.value;
+        };
+        answerInput.onkeypress = (e) => {
+          if (e.key === 'Enter') checkAnswer();
+        };
+      }
+      
+      const hintBtn = document.getElementById('hintBtn');
+      if (hintBtn) hintBtn.onclick = useHint;
+      
+      const checkBtn = document.getElementById('checkBtn');
+      if (checkBtn) checkBtn.onclick = checkAnswer;
+      
+      const skipBtn = document.getElementById('skipBtn');
+      if (skipBtn) skipBtn.onclick = skipPuzzle;
+      
+      // Results
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      if (playAgainBtn) {
+        playAgainBtn.onclick = () => {
+          state.gameState = 'category';
+          render();
+        };
+      }
+      
+      const viewFullLeaderboardBtn = document.getElementById('viewFullLeaderboardBtn');
+      if (viewFullLeaderboardBtn) {
+        viewFullLeaderboardBtn.onclick = () => {
+          state.showAllTime = false;
+          state.gameState = 'leaderboard';
+          render();
+        };
+      }
+      
+      const newTeamBtn = document.getElementById('newTeamBtn');
+      if (newTeamBtn) {
+        newTeamBtn.onclick = () => {
+          state.teamName = '';
+          state.gameState = 'menu';
+          render();
+        };
+      }
+      
+      // Leaderboard
+      const sessionToggle = document.getElementById('sessionToggle');
+      if (sessionToggle) {
+        sessionToggle.onclick = () => {
+          state.showAllTime = false;
+          render();
+        };
+      }
+      
+      const allTimeToggle = document.getElementById('allTimeToggle');
+      if (allTimeToggle) {
+        allTimeToggle.onclick = () => {
+          state.showAllTime = true;
+          render();
+        };
+      }
+      
+      const backFromLeaderboardBtn = document.getElementById('backFromLeaderboardBtn');
+      if (backFromLeaderboardBtn) {
+        backFromLeaderboardBtn.onclick = () => {
+          state.gameState = 'menu';
+          render();
+        };
+      }
+      
+      const refreshLeaderboardBtn = document.getElementById('refreshLeaderboardBtn');
+      if (refreshLeaderboardBtn) {
+        refreshLeaderboardBtn.onclick = () => render();
+      }
+      
+      // Facilitator Panel
+      const backFromFacilitatorBtn = document.getElementById('backFromFacilitatorBtn');
+      if (backFromFacilitatorBtn) {
+        backFromFacilitatorBtn.onclick = () => {
+          state.gameState = 'menu';
+          render();
+        };
+      }
+      
+      const clearSessionBtn = document.getElementById('clearSessionBtn');
+      if (clearSessionBtn) {
+        clearSessionBtn.onclick = () => {
+          if (confirm('Clear the current session leaderboard? This will remove all teams from this session.')) {
+            clearSessionLeaderboard();
+            render();
+          }
+        };
+      }
+      
+      const clearAllTimeBtn = document.getElementById('clearAllTimeBtn');
+      if (clearAllTimeBtn) {
+        clearAllTimeBtn.onclick = () => {
+          if (confirm('⚠️ Clear the ALL-TIME leaderboard? This cannot be undone!')) {
+            clearLeaderboard();
+            render();
+          }
+        };
+      }
+      
+      const exportDataBtn = document.getElementById('exportDataBtn');
+      if (exportDataBtn) {
+        exportDataBtn.onclick = () => {
+          const sessionData = getSessionLeaderboard();
+          const dataStr = JSON.stringify(sessionData, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `emoji_decode_session_${new Date().toISOString().split('T')[0]}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+      }
+      
+      const refreshFacilitatorBtn = document.getElementById('refreshFacilitatorBtn');
+      if (refreshFacilitatorBtn) {
+        refreshFacilitatorBtn.onclick = () => render();
+      }
+      
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      if (fullscreenBtn) {
+        fullscreenBtn.onclick = () => {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen();
+          }
+        };
+      }
+    }
+
+    // ==================== INITIALIZE ====================
+    render();
+  </script>
+</body>
+</html>
